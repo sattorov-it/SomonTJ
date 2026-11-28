@@ -1,0 +1,13 @@
+namespace Application.DTOs;
+
+public class GetAdvertisementDto
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = null!;
+    public string? Description { get; set; }
+    public decimal Price { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public int UserId { get; set; }
+    public int CategoryId { get; set; }
+    public int CityId { get; set; }
+}
