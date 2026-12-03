@@ -13,3 +13,4 @@ C:\Users\Vali\Desktop\Somon.tj\Application\obj\Debug\net10.0\Application.dll
 C:\Users\Vali\Desktop\Somon.tj\Application\obj\Debug\net10.0\refint\Application.dll
 C:\Users\Vali\Desktop\Somon.tj\Application\obj\Debug\net10.0\Application.pdb
 C:\Users\Vali\Desktop\Somon.tj\Application\obj\Debug\net10.0\ref\Application.dll
+C:\Users\Vali\Desktop\Somon.tj\Application\obj\Debug\net10.0\Application.sourcelink.json
