@@ -5,12 +5,14 @@ using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
 
-public class CategoryService(ICategoryRepository categoryRepository) : ICategoryService
+public class CategoryService(ICategoryRepository categoryRepository, IMemoryCache memoryCache) : ICategoryService
 {
     private ICategoryRepository repository = categoryRepository;
+    private IMemoryCache cache = memoryCache;
 
     public async Task<ApiResponse<bool>> AddCategoryAsync(CreateCategoryDto dto)
     {
@@ -32,6 +34,7 @@ public class CategoryService(ICategoryRepository categoryRepository) : ICategory
             Name = dto.Name
         };
         var res = await repository.UpdateCategoryAsync(category);
+        cache.Remove($"category:{dto.Id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
         : new ApiResponse<bool>(HttpStatusCode.NotFound, $"Category with id {dto.Id} not found.", res);
@@ -40,6 +43,7 @@ public class CategoryService(ICategoryRepository categoryRepository) : ICategory
     public async Task<ApiResponse<bool>> DeleteCategoryAsync(int id)
     {
         var res = await repository.DeleteCategoryAsync(id);
+        cache.Remove($"category:{id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
         : new ApiResponse<bool>(HttpStatusCode.NotFound, $"Category with id {id} not found.", res);
@@ -47,14 +51,29 @@ public class CategoryService(ICategoryRepository categoryRepository) : ICategory
 
     public async Task<ApiResponse<GetCategoryDto>> GetCategoryAsync(int id)
     {
-        var res = await repository.GetCategoryAsync(id);
-        return res != null
-        ? new ApiResponse<GetCategoryDto>(HttpStatusCode.OK, "Category with given id.", new GetCategoryDto()
+        var key = $"category:{id}";
+
+        if (!cache.TryGetValue(key, out GetCategoryDto? dto))
         {
-            Id = res.Id,
-            Name = res.Name
-        })
-        : new ApiResponse<GetCategoryDto>(HttpStatusCode.NotFound, $"Category with id {id} not found.");
+            var res = await repository.GetCategoryAsync(id);
+            if (res == null)
+                return new ApiResponse<GetCategoryDto>(HttpStatusCode.NotFound, $"Category with id {id} not found.");
+
+            dto = new GetCategoryDto()
+            {
+                Id = res.Id,
+                Name = res.Name
+            };
+
+            cache.Set(key, dto, new MemoryCacheEntryOptions
+            {
+                SlidingExpiration = TimeSpan.FromMinutes(2),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
+                Priority = CacheItemPriority.High
+            });
+        }
+
+        return new ApiResponse<GetCategoryDto>(HttpStatusCode.OK, "Category with given id.", dto!);
     }
 
     public async Task<PagedResponse<List<GetCategoryDto>>> GetCategoriesAsync(CategoryFilter filter)

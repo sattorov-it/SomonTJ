@@ -5,12 +5,14 @@ using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
 
-public class CityService(ICityRepository cityRepository) : ICityService
+public class CityService(ICityRepository cityRepository, IMemoryCache memoryCache) : ICityService
 {
     private ICityRepository repository = cityRepository;
+    private IMemoryCache cache = memoryCache;
 
     public async Task<ApiResponse<bool>> AddCityAsync(CreateCityDto dto)
     {
@@ -32,6 +34,7 @@ public class CityService(ICityRepository cityRepository) : ICityService
             Name = dto.Name
         };
         var res = await repository.UpdateCityAsync(city);
+        cache.Remove($"city:{dto.Id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
         : new ApiResponse<bool>(HttpStatusCode.NotFound, $"City with id {dto.Id} not found.", res);
@@ -40,6 +43,7 @@ public class CityService(ICityRepository cityRepository) : ICityService
     public async Task<ApiResponse<bool>> DeleteCityAsync(int id)
     {
         var res = await repository.DeleteCityAsync(id);
+        cache.Remove($"city:{id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
         : new ApiResponse<bool>(HttpStatusCode.NotFound, $"City with id {id} not found.", res);
@@ -47,14 +51,29 @@ public class CityService(ICityRepository cityRepository) : ICityService
 
     public async Task<ApiResponse<GetCityDto>> GetCityAsync(int id)
     {
-        var res = await repository.GetCityAsync(id);
-        return res != null
-        ? new ApiResponse<GetCityDto>(HttpStatusCode.OK, "City with given id.", new GetCityDto()
+        var key = $"city:{id}";
+
+        if (!cache.TryGetValue(key, out GetCityDto? dto))
         {
-            Id = res.Id,
-            Name = res.Name
-        })
-        : new ApiResponse<GetCityDto>(HttpStatusCode.NotFound, $"City with id {id} not found.");
+            var res = await repository.GetCityAsync(id);
+            if (res == null)
+                return new ApiResponse<GetCityDto>(HttpStatusCode.NotFound, $"City with id {id} not found.");
+
+            dto = new GetCityDto()
+            {
+                Id = res.Id,
+                Name = res.Name
+            };
+
+            cache.Set(key, dto, new MemoryCacheEntryOptions
+            {
+                SlidingExpiration = TimeSpan.FromMinutes(2),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
+                Priority = CacheItemPriority.High
+            });
+        }
+
+        return new ApiResponse<GetCityDto>(HttpStatusCode.OK, "City with given id.", dto!);
     }
 
     public async Task<PagedResponse<List<GetCityDto>>> GetCitiesAsync(CityFilter filter)

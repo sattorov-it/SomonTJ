@@ -1,13 +1,16 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Asp.Versioning;
 using Domain.Filters;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebAPI.Controllers;
-
+namespace WebAPI.Controllers.V2;
+[Authorize]
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("2.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 public class CategoriesController(ICategoryService categoryService) : ControllerBase
 {
     private ICategoryService service = categoryService;
@@ -24,18 +27,21 @@ public class CategoriesController(ICategoryService categoryService) : Controller
         return await service.GetCategoryAsync(id);
     }
 
+    [Authorize(Roles = "Admin,Manager")]
     [HttpPost]
     public async Task<ApiResponse<bool>> AddCategory(CreateCategoryDto dto)
     {
         return await service.AddCategoryAsync(dto);
     }
 
+    [Authorize(Roles = "Admin,Manager")]
     [HttpPut]
     public async Task<ApiResponse<bool>> UpdateCategory(UpdateCategoryDto dto)
     {
         return await service.UpdateCategoryAsync(dto);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete]
     public async Task<ApiResponse<bool>> DeleteCategory(int id)
     {

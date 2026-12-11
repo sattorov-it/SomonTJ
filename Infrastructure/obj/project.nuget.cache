@@ -1,18 +1,20 @@
 {
   "version": 2,
-  "dgSpecHash": "7udQ3PCFDFM=",
+  "dgSpecHash": "6m0m+nOnXYs=",
   "success": true,
   "projectFilePath": "C:\\Users\\Vali\\Desktop\\Somon.tj\\Infrastructure\\Infrastructure.csproj",
   "expectedPackageFiles": [
+    "C:\\Users\\Vali\\.nuget\\packages\\mailkit\\5.1.0\\mailkit.5.1.0.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.aspnetcore.cryptography.internal\\10.0.4\\microsoft.aspnetcore.cryptography.internal.10.0.4.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.aspnetcore.cryptography.keyderivation\\10.0.4\\microsoft.aspnetcore.cryptography.keyderivation.10.0.4.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.aspnetcore.identity.entityframeworkcore\\10.0.4\\microsoft.aspnetcore.identity.entityframeworkcore.10.0.4.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.bcl.cryptography\\10.0.2\\microsoft.bcl.cryptography.10.0.2.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.entityframeworkcore\\10.0.4\\microsoft.entityframeworkcore.10.0.4.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.entityframeworkcore.abstractions\\10.0.4\\microsoft.entityframeworkcore.abstractions.10.0.4.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.entityframeworkcore.analyzers\\10.0.4\\microsoft.entityframeworkcore.analyzers.10.0.4.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.entityframeworkcore.relational\\10.0.4\\microsoft.entityframeworkcore.relational.10.0.4.nupkg.sha512",
-    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.caching.abstractions\\10.0.4\\microsoft.extensions.caching.abstractions.10.0.4.nupkg.sha512",
-    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.caching.memory\\10.0.4\\microsoft.extensions.caching.memory.10.0.4.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.caching.abstractions\\10.0.16\\microsoft.extensions.caching.abstractions.10.0.16.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.caching.memory\\10.0.16\\microsoft.extensions.caching.memory.10.0.16.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.configuration\\10.0.4\\microsoft.extensions.configuration.10.0.4.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.configuration.abstractions\\10.0.4\\microsoft.extensions.configuration.abstractions.10.0.4.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.configuration.binder\\10.0.4\\microsoft.extensions.configuration.binder.10.0.4.nupkg.sha512",
@@ -24,12 +26,67 @@
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.identity.stores\\10.0.4\\microsoft.extensions.identity.stores.10.0.4.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.logging\\10.0.4\\microsoft.extensions.logging.10.0.4.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.logging.abstractions\\11.0.0\\microsoft.extensions.logging.abstractions.11.0.0.nupkg.sha512",
-    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.options\\10.0.4\\microsoft.extensions.options.10.0.4.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.options\\10.0.16\\microsoft.extensions.options.10.0.16.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.options.configurationextensions\\10.0.4\\microsoft.extensions.options.configurationextensions.10.0.4.nupkg.sha512",
-    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.primitives\\10.0.4\\microsoft.extensions.primitives.10.0.4.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.extensions.primitives\\10.0.16\\microsoft.extensions.primitives.10.0.16.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.identitymodel.abstractions\\8.25.0\\microsoft.identitymodel.abstractions.8.25.0.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.identitymodel.jsonwebtokens\\8.25.0\\microsoft.identitymodel.jsonwebtokens.8.25.0.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.identitymodel.logging\\8.25.0\\microsoft.identitymodel.logging.8.25.0.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\microsoft.identitymodel.tokens\\8.25.0\\microsoft.identitymodel.tokens.8.25.0.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\mimekit.core\\5.1.0\\mimekit.core.5.1.0.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\npgsql\\10.0.3\\npgsql.10.0.3.nupkg.sha512",
     "C:\\Users\\Vali\\.nuget\\packages\\npgsql.entityframeworkcore.postgresql\\10.0.3\\npgsql.entityframeworkcore.postgresql.10.0.3.nupkg.sha512",
-    "C:\\Users\\Vali\\.nuget\\packages\\system.diagnostics.diagnosticsource\\11.0.0\\system.diagnostics.diagnosticsource.11.0.0.nupkg.sha512"
+    "C:\\Users\\Vali\\.nuget\\packages\\system.diagnostics.diagnosticsource\\11.0.0\\system.diagnostics.diagnosticsource.11.0.0.nupkg.sha512",
+    "C:\\Users\\Vali\\.nuget\\packages\\system.identitymodel.tokens.jwt\\8.25.0\\system.identitymodel.tokens.jwt.8.25.0.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "У пакета \"Microsoft.AspNetCore.Identity.EntityFrameworkCore\" 10.0.4 есть известная уязвимость https://github.com/advisories/GHSA-47j5-f64q-w7xc (уровень серьезности: средний)",
+      "projectPath": "C:\\Users\\Vali\\Desktop\\Somon.tj\\Infrastructure\\Infrastructure.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Vali\\Desktop\\Somon.tj\\Infrastructure\\Infrastructure.csproj",
+      "libraryId": "Microsoft.AspNetCore.Identity.EntityFrameworkCore",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "У пакета \"Microsoft.Bcl.Cryptography\" 10.0.2 есть известная уязвимость https://github.com/advisories/GHSA-jhxf-6qff-p2jg (уровень серьезности: высокий)",
+      "projectPath": "C:\\Users\\Vali\\Desktop\\Somon.tj\\Infrastructure\\Infrastructure.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Vali\\Desktop\\Somon.tj\\Infrastructure\\Infrastructure.csproj",
+      "libraryId": "Microsoft.Bcl.Cryptography",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1902",
+      "level": "Warning",
+      "message": "У пакета \"Microsoft.Extensions.Identity.Core\" 10.0.4 есть известная уязвимость https://github.com/advisories/GHSA-47j5-f64q-w7xc (уровень серьезности: средний)",
+      "projectPath": "C:\\Users\\Vali\\Desktop\\Somon.tj\\Infrastructure\\Infrastructure.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Vali\\Desktop\\Somon.tj\\Infrastructure\\Infrastructure.csproj",
+      "libraryId": "Microsoft.Extensions.Identity.Core",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    },
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "У пакета \"Microsoft.Extensions.Identity.Core\" 10.0.4 есть известная уязвимость https://github.com/advisories/GHSA-fq9x-gv3c-8fxr (уровень серьезности: высокий)",
+      "projectPath": "C:\\Users\\Vali\\Desktop\\Somon.tj\\Infrastructure\\Infrastructure.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\Vali\\Desktop\\Somon.tj\\Infrastructure\\Infrastructure.csproj",
+      "libraryId": "Microsoft.Extensions.Identity.Core",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
 }

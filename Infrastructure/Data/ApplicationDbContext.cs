@@ -12,6 +12,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Advertisements> Advertisements { get; set; }
     public DbSet<Favorites> Favorites { get; set; }
     public DbSet<Search> Search { get; set; }
+    public DbSet<EmailMessage> Emails { get; set; }
+    public DbSet<Report> Reports { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

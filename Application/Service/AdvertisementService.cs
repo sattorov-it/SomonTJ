@@ -5,12 +5,14 @@ using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
 
-public class AdvertisementService(IAdvertisementRepository advertisementRepository) : IAdvertisementService
+public class AdvertisementService(IAdvertisementRepository advertisementRepository, IMemoryCache memoryCache) : IAdvertisementService
 {
     private IAdvertisementRepository repository = advertisementRepository;
+    private IMemoryCache cache = memoryCache;
 
     public async Task<ApiResponse<bool>> AddAdvertisementAsync(CreateAdvertisementDto dto)
     {
@@ -41,6 +43,7 @@ public class AdvertisementService(IAdvertisementRepository advertisementReposito
             CityId = dto.CityId
         };
         var res = await repository.UpdateAdvertisementAsync(advertisement);
+        cache.Remove($"advertisement:{dto.Id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Updated!", res)
         : new ApiResponse<bool>(HttpStatusCode.NotFound, $"Advertisement with id {dto.Id} not found.", res);
@@ -49,6 +52,7 @@ public class AdvertisementService(IAdvertisementRepository advertisementReposito
     public async Task<ApiResponse<bool>> DeleteAdvertisementAsync(int id)
     {
         var res = await repository.DeleteAdvertisementAsync(id);
+        cache.Remove($"advertisement:{id}");
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
         : new ApiResponse<bool>(HttpStatusCode.NotFound, $"Advertisement with id {id} not found.", res);
@@ -56,20 +60,35 @@ public class AdvertisementService(IAdvertisementRepository advertisementReposito
 
     public async Task<ApiResponse<GetAdvertisementDto>> GetAdvertisementAsync(int id)
     {
-        var res = await repository.GetAdvertisementAsync(id);
-        return res != null
-        ? new ApiResponse<GetAdvertisementDto>(HttpStatusCode.OK, "Advertisement with given id.", new GetAdvertisementDto()
+        var key = $"advertisement:{id}";
+
+        if (!cache.TryGetValue(key, out GetAdvertisementDto? dto))
         {
-            Id = res.Id,
-            Title = res.Title,
-            Description = res.Description,
-            Price = res.Price,
-            CreatedAt = res.CreatedAt,
-            UserId = res.UserId,
-            CategoryId = res.CategoryId,
-            CityId = res.CityId
-        })
-        : new ApiResponse<GetAdvertisementDto>(HttpStatusCode.NotFound, $"Advertisement with id {id} not found.");
+            var res = await repository.GetAdvertisementAsync(id);
+            if (res == null)
+                return new ApiResponse<GetAdvertisementDto>(HttpStatusCode.NotFound, $"Advertisement with id {id} not found.");
+
+            dto = new GetAdvertisementDto()
+            {
+                Id = res.Id,
+                Title = res.Title,
+                Description = res.Description,
+                Price = res.Price,
+                CreatedAt = res.CreatedAt,
+                UserId = res.UserId,
+                CategoryId = res.CategoryId,
+                CityId = res.CityId
+            };
+
+            cache.Set(key, dto, new MemoryCacheEntryOptions
+            {
+                SlidingExpiration = TimeSpan.FromMinutes(2),
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30),
+                Priority = CacheItemPriority.High
+            });
+        }
+
+        return new ApiResponse<GetAdvertisementDto>(HttpStatusCode.OK, "Advertisement with given id.", dto!);
     }
 
     public async Task<PagedResponse<List<GetAdvertisementDto>>> GetAdvertisementsAsync(AdvertisementFilter filter)

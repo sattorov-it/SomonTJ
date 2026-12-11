@@ -1,13 +1,16 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Asp.Versioning;
 using Domain.Filters;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebAPI.Controllers;
-
+namespace WebAPI.Controllers.V2;
+[Authorize]
 [ApiController]
-[Route("api/[controller]")]
+[ApiVersion("2.0")]
+[Route("api/v{version:apiVersion}/[controller]")]
 public class SearchController(ISearchService searchService) : ControllerBase
 {
     private ISearchService service = searchService;
@@ -29,6 +32,7 @@ public class SearchController(ISearchService searchService) : ControllerBase
     {
         return await service.DeleteSearchAsync(id);
     }
+
     [HttpDelete("by-user")]
     public async Task<ApiResponse<bool>> DeleteSearchesByUser(int userId)
     {
