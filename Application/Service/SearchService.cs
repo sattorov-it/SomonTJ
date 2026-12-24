@@ -1,6 +1,7 @@
 using System.Net;
 using Application.DTOs;
 using Application.Interfaces;
+using Application.Mappers;
 using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
@@ -8,12 +9,21 @@ using Domain.Models;
 
 namespace Application.Services;
 
-public class SearchService(ISearchRepository searchRepository) : ISearchService
+public class SearchService(ISearchRepository searchRepository, ICurrentUserService currentUserService) : ISearchService
 {
     private ISearchRepository repository = searchRepository;
+    private ICurrentUserService currentUser = currentUserService;
 
     public async Task<ApiResponse<bool>> AddSearchAsync(CreateSearchDto dto)
     {
+        var myId = await currentUser.GetUserIdAsync();
+        if (!currentUser.IsStaff || dto.UserId == 0)
+        {
+            if (myId == null)
+                return new ApiResponse<bool>(HttpStatusCode.Forbidden, "Сначала заполните профиль.", false);
+            dto.UserId = myId.Value;
+        }
+
         var search = new Search()
         {
             Query = dto.Query,
@@ -27,6 +37,13 @@ public class SearchService(ISearchRepository searchRepository) : ISearchService
 
     public async Task<ApiResponse<bool>> DeleteSearchAsync(int id)
     {
+        if (!currentUser.IsStaff)
+        {
+            var search = await repository.GetSearchAsync(id);
+            if (search != null && search.UserId != await currentUser.GetUserIdAsync())
+                return new ApiResponse<bool>(HttpStatusCode.Forbidden, "Это не ваша запись.", false);
+        }
+
         var res = await repository.DeleteSearchAsync(id);
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
@@ -38,14 +55,14 @@ public class SearchService(ISearchRepository searchRepository) : ISearchService
         filter.Page = Math.Max(1, filter.Page);
         filter.PageSize = Math.Clamp(filter.PageSize, 1, 100);
 
-        var (searches, totalRecords) = await repository.GetSearchesAsync(filter);
-        var res = searches.Select(v => new GetSearchDto()
+        if (!currentUser.IsStaff)
         {
-            Id = v.Id,
-            Query = v.Query,
-            CreatedAt = v.CreatedAt,
-            UserId = v.UserId
-        }).ToList();
+            // обычный пользователь видит только свои записи
+            filter.UserId = await currentUser.GetUserIdAsync() ?? 0;
+        }
+
+        var (searches, totalRecords) = await repository.GetSearchesAsync(filter);
+        var res = searches.Select(v => v.ToDto()).ToList();
         return new PagedResponse<List<GetSearchDto>>()
         {
             Data = res,
@@ -57,6 +74,9 @@ public class SearchService(ISearchRepository searchRepository) : ISearchService
     }
     public async Task<ApiResponse<bool>> DeleteSearchesByUserAsync(int userId)
     {
+        if (!currentUser.IsStaff && userId != await currentUser.GetUserIdAsync())
+            return new ApiResponse<bool>(HttpStatusCode.Forbidden, "Можно удалить только свою историю.", false);
+
         var res = await repository.DeleteSearchesByUserAsync(userId);
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)

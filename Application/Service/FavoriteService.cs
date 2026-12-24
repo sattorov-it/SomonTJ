@@ -1,6 +1,7 @@
 using System.Net;
 using Application.DTOs;
 using Application.Interfaces;
+using Application.Mappers;
 using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
@@ -8,12 +9,21 @@ using Domain.Models;
 
 namespace Application.Services;
 
-public class FavoriteService(IFavoriteRepository favoriteRepository) : IFavoriteService
+public class FavoriteService(IFavoriteRepository favoriteRepository, ICurrentUserService currentUserService) : IFavoriteService
 {
     private IFavoriteRepository repository = favoriteRepository;
+    private ICurrentUserService currentUser = currentUserService;
 
     public async Task<ApiResponse<bool>> AddFavoriteAsync(CreateFavoriteDto dto)
     {
+        var myId = await currentUser.GetUserIdAsync();
+        if (!currentUser.IsStaff || dto.UserId == 0)
+        {
+            if (myId == null)
+                return new ApiResponse<bool>(HttpStatusCode.Forbidden, "Сначала заполните профиль.", false);
+            dto.UserId = myId.Value;
+        }
+
         var favorite = new Favorites()
         {
             UserId = dto.UserId,
@@ -27,6 +37,13 @@ public class FavoriteService(IFavoriteRepository favoriteRepository) : IFavorite
 
     public async Task<ApiResponse<bool>> DeleteFavoriteAsync(int id)
     {
+        if (!currentUser.IsStaff)
+        {
+            var favorite = await repository.GetFavoriteAsync(id);
+            if (favorite != null && favorite.UserId != await currentUser.GetUserIdAsync())
+                return new ApiResponse<bool>(HttpStatusCode.Forbidden, "Это не ваша запись.", false);
+        }
+
         var res = await repository.DeleteFavoriteAsync(id);
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Deleted!", res)
@@ -38,13 +55,14 @@ public class FavoriteService(IFavoriteRepository favoriteRepository) : IFavorite
         filter.Page = Math.Max(1, filter.Page);
         filter.PageSize = Math.Clamp(filter.PageSize, 1, 100);
 
-        var (favorites, totalRecords) = await repository.GetFavoritesAsync(filter);
-        var res = favorites.Select(v => new GetFavoriteDto()
+        if (!currentUser.IsStaff)
         {
-            Id = v.Id,
-            UserId = v.UserId,
-            AdvertisementId = v.AdvertisementId
-        }).ToList();
+            // обычный пользователь видит только свои записи
+            filter.UserId = await currentUser.GetUserIdAsync() ?? 0;
+        }
+
+        var (favorites, totalRecords) = await repository.GetFavoritesAsync(filter);
+        var res = favorites.Select(v => v.ToDto()).ToList();
         return new PagedResponse<List<GetFavoriteDto>>()
         {
             Data = res,

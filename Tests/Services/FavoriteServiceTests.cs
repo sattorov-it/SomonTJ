@@ -1,5 +1,6 @@
 using System.Net;
 using Application.DTOs;
+using Application.Interfaces;
 using Application.Services;
 using Domain.Filters;
 using Domain.Interfaces;
@@ -10,12 +11,20 @@ namespace Tests.Services;
 
 public class FavoriteServiceTests
 {
+    private static ICurrentUserService CurrentUser(bool isStaff = true, int? userId = 1)
+    {
+        var mock = new Mock<ICurrentUserService>();
+        mock.Setup(c => c.IsStaff).Returns(isStaff);
+        mock.Setup(c => c.GetUserIdAsync()).ReturnsAsync(userId);
+        return mock.Object;
+    }
+
     [Fact]
     public async Task AddFavorite_RepositoryReturnsTrue_ReturnsOk()
     {
         var mockRepo = new Mock<IFavoriteRepository>();
         mockRepo.Setup(r => r.AddFavoriteAsync(It.IsAny<Favorites>())).ReturnsAsync(true);
-        var service = new FavoriteService(mockRepo.Object);
+        var service = new FavoriteService(mockRepo.Object, CurrentUser());
 
         var result = await service.AddFavoriteAsync(new CreateFavoriteDto { UserId = 1, AdvertisementId = 1 });
 
@@ -27,7 +36,7 @@ public class FavoriteServiceTests
     {
         var mockRepo = new Mock<IFavoriteRepository>();
         mockRepo.Setup(r => r.DeleteFavoriteAsync(99)).ReturnsAsync(false);
-        var service = new FavoriteService(mockRepo.Object);
+        var service = new FavoriteService(mockRepo.Object, CurrentUser());
 
         var result = await service.DeleteFavoriteAsync(99);
 
@@ -43,10 +52,22 @@ public class FavoriteServiceTests
         var mockRepo = new Mock<IFavoriteRepository>();
         mockRepo.Setup(r => r.GetFavoritesAsync(It.IsAny<FavoriteFilter>()))
             .ReturnsAsync((new List<Favorites>(), 0));
-        var service = new FavoriteService(mockRepo.Object);
+        var service = new FavoriteService(mockRepo.Object, CurrentUser());
 
         var result = await service.GetFavoritesAsync(new FavoriteFilter { PageSize = pageSize });
 
         Assert.Equal(expected, result.PageSize);
+    }
+
+    [Fact]
+    public async Task DeleteFavorite_NotOwner_ReturnsForbidden()
+    {
+        var mockRepo = new Mock<IFavoriteRepository>();
+        mockRepo.Setup(r => r.GetFavoriteAsync(1)).ReturnsAsync(new Favorites { Id = 1, UserId = 2 });
+        var service = new FavoriteService(mockRepo.Object, CurrentUser(false));
+
+        var result = await service.DeleteFavoriteAsync(1);
+
+        Assert.Equal(HttpStatusCode.Forbidden, result.StatusCode);
     }
 }

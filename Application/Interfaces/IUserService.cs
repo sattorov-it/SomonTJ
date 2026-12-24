@@ -10,5 +10,7 @@ public interface IUserService
     Task<ApiResponse<bool>> UpdateUserAsync(UpdateUserDto dto);
     Task<ApiResponse<bool>> DeleteUserAsync(int id);
     Task<ApiResponse<GetUserDto>> GetUserAsync(int id);
+    Task<ApiResponse<GetUserDto>> GetProfileAsync(string email);
+    Task<ApiResponse<bool>> SaveProfileAsync(string email, ProfileDto dto);
     Task<PagedResponse<List<GetUserDto>>> GetUsersAsync(UserFilter filter);
 }

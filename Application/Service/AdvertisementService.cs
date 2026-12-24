@@ -1,6 +1,7 @@
 using System.Net;
 using Application.DTOs;
 using Application.Interfaces;
+using Application.Mappers;
 using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
@@ -9,13 +10,22 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace Application.Services;
 
-public class AdvertisementService(IAdvertisementRepository advertisementRepository, IMemoryCache memoryCache) : IAdvertisementService
+public class AdvertisementService(IAdvertisementRepository advertisementRepository, IMemoryCache memoryCache, ICurrentUserService currentUserService) : IAdvertisementService
 {
     private IAdvertisementRepository repository = advertisementRepository;
+    private ICurrentUserService currentUser = currentUserService;
     private IMemoryCache cache = memoryCache;
 
     public async Task<ApiResponse<bool>> AddAdvertisementAsync(CreateAdvertisementDto dto)
     {
+        var myId = await currentUser.GetUserIdAsync();
+        if (!currentUser.IsStaff || dto.UserId == 0)
+        {
+            if (myId == null)
+                return new ApiResponse<bool>(HttpStatusCode.Forbidden, "Сначала заполните профиль.", false);
+            dto.UserId = myId.Value;
+        }
+
         var advertisement = new Advertisements()
         {
             Title = dto.Title,
@@ -33,6 +43,12 @@ public class AdvertisementService(IAdvertisementRepository advertisementReposito
 
     public async Task<ApiResponse<bool>> UpdateAdvertisementAsync(UpdateAdvertisementDto dto)
     {
+        var existing = await repository.GetAdvertisementAsync(dto.Id);
+        if (existing == null)
+            return new ApiResponse<bool>(HttpStatusCode.NotFound, $"Advertisement with id {dto.Id} not found.", false);
+        if (!currentUser.IsStaff && existing.UserId != await currentUser.GetUserIdAsync())
+            return new ApiResponse<bool>(HttpStatusCode.Forbidden, "Это не ваше объявление.", false);
+
         var advertisement = new Advertisements()
         {
             Id = dto.Id,
@@ -68,17 +84,7 @@ public class AdvertisementService(IAdvertisementRepository advertisementReposito
             if (res == null)
                 return new ApiResponse<GetAdvertisementDto>(HttpStatusCode.NotFound, $"Advertisement with id {id} not found.");
 
-            dto = new GetAdvertisementDto()
-            {
-                Id = res.Id,
-                Title = res.Title,
-                Description = res.Description,
-                Price = res.Price,
-                CreatedAt = res.CreatedAt,
-                UserId = res.UserId,
-                CategoryId = res.CategoryId,
-                CityId = res.CityId
-            };
+            dto = res.ToDto();
 
             cache.Set(key, dto, new MemoryCacheEntryOptions
             {
@@ -97,17 +103,7 @@ public class AdvertisementService(IAdvertisementRepository advertisementReposito
         filter.PageSize = Math.Clamp(filter.PageSize, 1, 100);
 
         var (advertisements, totalRecords) = await repository.GetAdvertisementsAsync(filter);
-        var res = advertisements.Select(v => new GetAdvertisementDto()
-        {
-            Id = v.Id,
-            Title = v.Title,
-            Description = v.Description,
-            Price = v.Price,
-            CreatedAt = v.CreatedAt,
-            UserId = v.UserId,
-            CategoryId = v.CategoryId,
-            CityId = v.CityId
-        }).ToList();
+        var res = advertisements.Select(v => v.ToDto()).ToList();
         return new PagedResponse<List<GetAdvertisementDto>>()
         {
             Data = res,
@@ -122,17 +118,7 @@ public class AdvertisementService(IAdvertisementRepository advertisementReposito
         top = Math.Clamp(top, 1, 50);
 
         var advertisements = await repository.GetLatestAdvertisementsAsync(top);
-        var res = advertisements.Select(v => new GetAdvertisementDto()
-        {
-            Id = v.Id,
-            Title = v.Title,
-            Description = v.Description,
-            Price = v.Price,
-            CreatedAt = v.CreatedAt,
-            UserId = v.UserId,
-            CategoryId = v.CategoryId,
-            CityId = v.CityId
-        }).ToList();
+        var res = advertisements.Select(v => v.ToDto()).ToList();
         return new ApiResponse<List<GetAdvertisementDto>>(HttpStatusCode.OK, "Latest advertisements.", res);
     }
     public async Task<ApiResponse<List<GetAdvertisementDto>>> GetMostFavoritedAdvertisementsAsync(int top)
@@ -140,17 +126,7 @@ public class AdvertisementService(IAdvertisementRepository advertisementReposito
         top = Math.Clamp(top, 1, 50);
 
         var advertisements = await repository.GetMostFavoritedAdvertisementsAsync(top);
-        var res = advertisements.Select(v => new GetAdvertisementDto()
-        {
-            Id = v.Id,
-            Title = v.Title,
-            Description = v.Description,
-            Price = v.Price,
-            CreatedAt = v.CreatedAt,
-            UserId = v.UserId,
-            CategoryId = v.CategoryId,
-            CityId = v.CityId
-        }).ToList();
+        var res = advertisements.Select(v => v.ToDto()).ToList();
         return new ApiResponse<List<GetAdvertisementDto>>(HttpStatusCode.OK, "Most favorited advertisements.", res);
     }
 }

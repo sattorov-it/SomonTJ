@@ -20,12 +20,14 @@ public class CityRepository(ApplicationDbContext appDbContext) : ICityRepository
     public async Task<bool> UpdateCityAsync(Cities city)
     {
         var c = await _context.Cities.FirstOrDefaultAsync(x => x.Id == city.Id);
-        if (c != null)
+        if (c == null)
         {
-            c.Name = city.Name;
+            return false;
         }
-        var res = await _context.SaveChangesAsync();
-        return res > 0;
+
+        c.Name = city.Name;
+        await _context.SaveChangesAsync();
+        return true;
     }
 
     public async Task<bool> DeleteCityAsync(int id)
@@ -50,7 +52,7 @@ public class CityRepository(ApplicationDbContext appDbContext) : ICityRepository
 
         if (!string.IsNullOrWhiteSpace(filter.Name))
         {
-            cities = cities.Where(x => x.Name.ToLower().Contains(filter.Name.ToLower()));
+            cities = cities.Where(x => EF.Functions.ILike(x.Name, SqlLike.Contains(filter.Name)));
         }
 
         if (filter.HasAdvertisements.HasValue)

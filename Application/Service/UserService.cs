@@ -1,10 +1,12 @@
 using System.Net;
 using Application.DTOs;
 using Application.Interfaces;
+using Application.Mappers;
 using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
 using Domain.Models;
+using Microsoft.AspNetCore.Identity;
 
 namespace Application.Services;
 
@@ -19,9 +21,9 @@ public class UserService(IUserRepository userRepository) : IUserService
             FullName = dto.FullName,
             Email = dto.Email,
             Phone = dto.Phone,
-            Password = dto.Password,
             CityId = dto.CityId
         };
+        user.Password = new PasswordHasher<Users>().HashPassword(user, dto.Password);
         var res = await repository.AddUserAsync(user);
         return res == true
         ? new ApiResponse<bool>(HttpStatusCode.OK, "Added!", res)
@@ -56,15 +58,45 @@ public class UserService(IUserRepository userRepository) : IUserService
     {
         var res = await repository.GetUserAsync(id);
         return res != null
-        ? new ApiResponse<GetUserDto>(HttpStatusCode.OK, "User with given id.", new GetUserDto()
-        {
-            Id = res.Id,
-            FullName = res.FullName,
-            Email = res.Email,
-            Phone = res.Phone,
-            CityId = res.CityId
-        })
+        ? new ApiResponse<GetUserDto>(HttpStatusCode.OK, "User with given id.", res.ToDto())
         : new ApiResponse<GetUserDto>(HttpStatusCode.NotFound, $"User with id {id} not found.");
+    }
+
+    public async Task<ApiResponse<GetUserDto>> GetProfileAsync(string email)
+    {
+        var res = await repository.GetUserByEmailAsync(email);
+        return res != null
+        ? new ApiResponse<GetUserDto>(HttpStatusCode.OK, "Profile.", res.ToDto())
+        : new ApiResponse<GetUserDto>(HttpStatusCode.NotFound, "Профиль ещё не заполнен.");
+    }
+
+    public async Task<ApiResponse<bool>> SaveProfileAsync(string email, ProfileDto dto)
+    {
+        var existing = await repository.GetUserByEmailAsync(email);
+        var user = new Users()
+        {
+            Id = existing?.Id ?? 0,
+            FullName = dto.FullName,
+            Email = existing?.Email ?? email,
+            Phone = dto.Phone,
+            CityId = dto.CityId
+        };
+
+        bool res;
+        if (existing == null)
+        {
+            // вход идёт через Identity, этот пароль нигде не используется
+            user.Password = new PasswordHasher<Users>().HashPassword(user, Guid.NewGuid().ToString());
+            res = await repository.AddUserAsync(user);
+        }
+        else
+        {
+            res = await repository.UpdateUserAsync(user);
+        }
+
+        return res
+        ? new ApiResponse<bool>(HttpStatusCode.OK, "Профиль сохранён.", true)
+        : new ApiResponse<bool>(HttpStatusCode.InternalServerError, "Профиль не сохранён.", false);
     }
 
     public async Task<PagedResponse<List<GetUserDto>>> GetUsersAsync(UserFilter filter)
@@ -73,14 +105,7 @@ public class UserService(IUserRepository userRepository) : IUserService
         filter.PageSize = Math.Clamp(filter.PageSize, 1, 100);
 
         var (users, totalRecords) = await repository.GetUsersAsync(filter);
-        var res = users.Select(v => new GetUserDto()
-        {
-            Id = v.Id,
-            FullName = v.FullName,
-            Email = v.Email,
-            Phone = v.Phone,
-            CityId = v.CityId
-        }).ToList();
+        var res = users.Select(v => v.ToDto()).ToList();
         return new PagedResponse<List<GetUserDto>>()
         {
             Data = res,

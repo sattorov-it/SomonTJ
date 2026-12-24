@@ -2,7 +2,12 @@ using System.Net;
 
 namespace Application.Responses;
 
-public class ApiResponse<T>
+public interface IApiResponse
+{
+    HttpStatusCode StatusCode { get; }
+}
+
+public class ApiResponse<T> : IApiResponse
 {
     public HttpStatusCode StatusCode { get; set; }
     public string? Message { get; set; }

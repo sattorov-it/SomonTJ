@@ -20,16 +20,18 @@ public class AdvertisementRepository(ApplicationDbContext appDbContext) : IAdver
     public async Task<bool> UpdateAdvertisementAsync(Advertisements advertisement)
     {
         var a = await _context.Advertisements.FirstOrDefaultAsync(x => x.Id == advertisement.Id);
-        if (a != null)
+        if (a == null)
         {
-            a.Title = advertisement.Title;
-            a.Description = advertisement.Description;
-            a.Price = advertisement.Price;
-            a.CategoryId = advertisement.CategoryId;
-            a.CityId = advertisement.CityId;
+            return false;
         }
-        var res = await _context.SaveChangesAsync();
-        return res > 0;
+
+        a.Title = advertisement.Title;
+        a.Description = advertisement.Description;
+        a.Price = advertisement.Price;
+        a.CategoryId = advertisement.CategoryId;
+        a.CityId = advertisement.CityId;
+        await _context.SaveChangesAsync();
+        return true;
     }
 
     public async Task<bool> DeleteAdvertisementAsync(int id)
@@ -37,6 +39,9 @@ public class AdvertisementRepository(ApplicationDbContext appDbContext) : IAdver
         var advertisement = await _context.Advertisements.FirstOrDefaultAsync(x => x.Id == id);
         if (advertisement != null)
         {
+            // сначала удаляем это объявление из избранного
+            var favorites = await _context.Favorites.Where(x => x.AdvertisementId == id).ToListAsync();
+            _context.Favorites.RemoveRange(favorites);
             _context.Advertisements.Remove(advertisement);
         }
         var res = await _context.SaveChangesAsync();
@@ -54,7 +59,7 @@ public class AdvertisementRepository(ApplicationDbContext appDbContext) : IAdver
 
         if (!string.IsNullOrWhiteSpace(filter.Title))
         {
-            advertisements = advertisements.Where(x => x.Title.ToLower().Contains(filter.Title.ToLower()));
+            advertisements = advertisements.Where(x => EF.Functions.ILike(x.Title, SqlLike.Contains(filter.Title)));
         }
 
         if (filter.UserId.HasValue)
@@ -83,7 +88,7 @@ public class AdvertisementRepository(ApplicationDbContext appDbContext) : IAdver
         }
         if (!string.IsNullOrWhiteSpace(filter.Description))
         {
-            advertisements = advertisements.Where(x => x.Description != null && x.Description.ToLower().Contains(filter.Description.ToLower()));
+            advertisements = advertisements.Where(x => x.Description != null && EF.Functions.ILike(x.Description, SqlLike.Contains(filter.Description)));
         }
 
         var totalRecords = await advertisements.CountAsync();
