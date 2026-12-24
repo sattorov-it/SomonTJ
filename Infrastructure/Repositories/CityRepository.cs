@@ -53,17 +53,18 @@ public class CityRepository(ApplicationDbContext appDbContext) : ICityRepository
             cities = cities.Where(x => x.Name.ToLower().Contains(filter.Name.ToLower()));
         }
 
-        var totalRecords = await cities.CountAsync();
-        var offset = ((long)filter.Page - 1) * filter.PageSize;
-        if (offset > int.MaxValue)
-        {
-            return (new List<Cities>(), totalRecords);
-        }
         if (filter.HasAdvertisements.HasValue)
         {
             cities = filter.HasAdvertisements == true
                 ? cities.Where(x => x.Advertisements.Count > 0)
                 : cities.Where(x => x.Advertisements.Count == 0);
+        }
+
+        var totalRecords = await cities.CountAsync();
+        var offset = ((long)filter.Page - 1) * filter.PageSize;
+        if (offset > int.MaxValue)
+        {
+            return (new List<Cities>(), totalRecords);
         }
 
         var items = await cities
