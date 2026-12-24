@@ -53,17 +53,18 @@ public class CategoryRepository(ApplicationDbContext appDbContext) : ICategoryRe
             categories = categories.Where(x => x.Name.ToLower().Contains(filter.Name.ToLower()));
         }
 
-        var totalRecords = await categories.CountAsync();
-        var offset = ((long)filter.Page - 1) * filter.PageSize;
-        if (offset > int.MaxValue)
-        {
-            return (new List<Categories>(), totalRecords);
-        }
         if (filter.HasAdvertisements.HasValue)
         {
             categories = filter.HasAdvertisements == true
                 ? categories.Where(x => x.Advertisements.Count > 0)
                 : categories.Where(x => x.Advertisements.Count == 0);
+        }
+
+        var totalRecords = await categories.CountAsync();
+        var offset = ((long)filter.Page - 1) * filter.PageSize;
+        if (offset > int.MaxValue)
+        {
+            return (new List<Categories>(), totalRecords);
         }
 
         var items = await categories

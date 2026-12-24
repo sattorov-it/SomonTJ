@@ -37,15 +37,16 @@ public class SearchRepository(ApplicationDbContext appDbContext) : ISearchReposi
             searches = searches.Where(x => x.UserId == filter.UserId);
         }
 
+        if (!string.IsNullOrWhiteSpace(filter.Query))
+        {
+            searches = searches.Where(x => x.Query.ToLower().Contains(filter.Query.ToLower()));
+        }
+
         var totalRecords = await searches.CountAsync();
         var offset = ((long)filter.Page - 1) * filter.PageSize;
         if (offset > int.MaxValue)
         {
             return (new List<Search>(), totalRecords);
-        }
-        if (!string.IsNullOrWhiteSpace(filter.Query))
-        {
-            searches = searches.Where(x => x.Query.ToLower().Contains(filter.Query.ToLower()));
         }
 
         var items = await searches

@@ -37,15 +37,16 @@ public class FavoriteRepository(ApplicationDbContext appDbContext) : IFavoriteRe
             favorites = favorites.Where(x => x.UserId == filter.UserId);
         }
 
+        if (filter.AdvertisementId.HasValue)
+        {
+            favorites = favorites.Where(x => x.AdvertisementId == filter.AdvertisementId);
+        }
+
         var totalRecords = await favorites.CountAsync();
         var offset = ((long)filter.Page - 1) * filter.PageSize;
         if (offset > int.MaxValue)
         {
             return (new List<Favorites>(), totalRecords);
-        }
-        if (filter.AdvertisementId.HasValue)
-        {
-            favorites = favorites.Where(x => x.AdvertisementId == filter.AdvertisementId);
         }
 
         var items = await favorites

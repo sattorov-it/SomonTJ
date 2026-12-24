@@ -61,15 +61,16 @@ public class UserRepository(ApplicationDbContext appDbContext) : IUserRepository
             users = users.Where(x => x.CityId == filter.CityId);
         }
 
+        if (!string.IsNullOrWhiteSpace(filter.Email))
+        {
+            users = users.Where(x => x.Email.ToLower().Contains(filter.Email.ToLower()));
+        }
+
         var totalRecords = await users.CountAsync();
         var offset = ((long)filter.Page - 1) * filter.PageSize;
         if (offset > int.MaxValue)
         {
             return (new List<Users>(), totalRecords);
-        }
-        if (!string.IsNullOrWhiteSpace(filter.Email))
-        {
-            users = users.Where(x => x.Email.ToLower().Contains(filter.Email.ToLower()));
         }
 
         var items = await users
