@@ -1,14 +1,15 @@
+using System.Net;
 using System.Text;
+using Application;
 using Application.Interfaces;
-using Application.Services;
+using Application.Responses;
 using Asp.Versioning;
-using Domain.Interfaces;
+using Infrastructure;
 using Infrastructure.Data;
-using Infrastructure.Repositories;
-using Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -16,12 +17,33 @@ using Quartz;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using WebAPI.BackgroundTasks;
 using WebAPI.Data;
+using WebAPI.Filters;
 using WebAPI.Middlewares;
+using WebAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddControllers();
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+    throw new InvalidOperationException("Jwt:Key is not configured (at least 32 characters).");
+
+builder.Services.AddControllers(options => options.Filters.Add<ApiStatusCodeFilter>())
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        // ошибки валидации DTO тоже приходят в формате ApiResponse
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(x => x.Value?.Errors.Count > 0)
+                .SelectMany(x => x.Value!.Errors.Select(e => $"{x.Key}: {e.ErrorMessage}"));
+
+            return new BadRequestObjectResult(
+                new ApiResponse<string>(HttpStatusCode.BadRequest, string.Join("; ", errors)));
+        };
+    });
+
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddCors(options =>
 {
@@ -68,9 +90,8 @@ builder.Services.AddSwaggerGen(c =>
     c.OperationFilter<AuthorizeOperationFilter>();
 });
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddIdentity<AppUser, IdentityRole>(options => options.User.RequireUniqueEmail = true)
     .AddEntityFrameworkStores<ApplicationDbContext>()
@@ -94,8 +115,26 @@ builder.Services
             ValidIssuer = builder.Configuration["Jwt:Issuer"],
             ValidAudience = builder.Configuration["Jwt:Audience"],
             IssuerSigningKey = new SymmetricSecurityKey(
-                Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)),
+                Encoding.UTF8.GetBytes(jwtKey)),
             ClockSkew = TimeSpan.Zero
+        };
+
+        // ответы 401 и 403 тоже в формате ApiResponse
+        options.Events = new JwtBearerEvents
+        {
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                await context.Response.WriteAsJsonAsync(new ApiResponse<string>(
+                    HttpStatusCode.Unauthorized, "Нужно войти в систему."));
+            },
+            OnForbidden = async context =>
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await context.Response.WriteAsJsonAsync(new ApiResponse<string>(
+                    HttpStatusCode.Forbidden, "Недостаточно прав."));
+            }
         };
     });
 
@@ -104,24 +143,8 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("SalesOnly", policy => policy.RequireClaim("Department", "Sales"));
 });
 
-builder.Services.AddMemoryCache();
-
-builder.Services.AddScoped<IUserRepository, UserRepository>();
-builder.Services.AddScoped<ICityRepository, CityRepository>();
-builder.Services.AddScoped<ICategoryRepository, CategoryRepository>();
-builder.Services.AddScoped<IAdvertisementRepository, AdvertisementRepository>();
-builder.Services.AddScoped<IFavoriteRepository, FavoriteRepository>();
-builder.Services.AddScoped<ISearchRepository, SearchRepository>();
-
-builder.Services.AddScoped<IUserService, UserService>();
-builder.Services.AddScoped<ICityService, CityService>();
-builder.Services.AddScoped<ICategoryService, CategoryService>();
-builder.Services.AddScoped<IAdvertisementService, AdvertisementService>();
-builder.Services.AddScoped<IFavoriteService, FavoriteService>();
-builder.Services.AddScoped<ISearchService, SearchService>();
-
-builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
-builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
 builder.Services.AddHostedService<StartupLoggerService>();
 builder.Services.AddHostedService<TimedWorker>();
@@ -152,9 +175,17 @@ builder.Services.AddQuartzHostedService(options => options.WaitForJobsToComplete
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await db.Database.MigrateAsync();
+}
+
 await RoleSeeder.SeedAsync(app.Services, app.Configuration);
+await DataSeeder.SeedAsync(app.Services);
 
 app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseExceptionHandler(_ => { });
 
 if (app.Environment.IsDevelopment())
 {
@@ -166,7 +197,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+    app.UseHttpsRedirection();
 
 // порядок: UseRouting, UseCors, UseAuthentication, UseAuthorization
 app.UseRouting();

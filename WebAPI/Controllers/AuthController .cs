@@ -1,6 +1,8 @@
+using System.Net;
 using System.Security.Claims;
 using Application.DTOs;
 using Application.Interfaces;
+using Application.Responses;
 using Domain.Models;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -21,11 +23,18 @@ public class AuthController(
     public async Task<IActionResult> Register(RegisterDto dto)
     {
         var user = new AppUser { UserName = dto.Email, Email = dto.Email, FullName = dto.FullName };
+        // аккаунт и роль сохраняются вместе или не сохраняются совсем
+        await using var transaction = await db.Database.BeginTransactionAsync();
+
         var result = await userManager.CreateAsync(user, dto.Password);
         if (!result.Succeeded)
-            return BadRequest(result.Errors);
+            return Error(result);
 
-        await userManager.AddToRoleAsync(user, "Customer");
+        var roleResult = await userManager.AddToRoleAsync(user, "Customer");
+        if (!roleResult.Succeeded)
+            return Error(roleResult);
+
+        await transaction.CommitAsync();
         return Ok(new { message = "Регистрация прошла успешно" });
     }
 
@@ -34,14 +43,14 @@ public class AuthController(
     {
         var user = await userManager.FindByEmailAsync(dto.Email);
         if (user is null)
-            return Unauthorized(new { message = "Неверный email или пароль" });
+            return Unauthorized(new ApiResponse<string>(HttpStatusCode.Unauthorized, "Неверный email или пароль"));
 
         var result = await signInManager.CheckPasswordSignInAsync(user, dto.Password, true);
         if (result.IsLockedOut)
-            return StatusCode(423, new { message = "Аккаунт заблокирован. Попробуйте позже." });
+            return StatusCode(423, new ApiResponse<string>(HttpStatusCode.Locked, "Аккаунт заблокирован. Попробуйте позже."));
 
         if (!result.Succeeded)
-            return Unauthorized(new { message = "Неверный email или пароль" });
+            return Unauthorized(new ApiResponse<string>(HttpStatusCode.Unauthorized, "Неверный email или пароль"));
 
         return Ok(await tokenService.GenerateToken(user.Id));
     }
@@ -77,11 +86,11 @@ public class AuthController(
     {
         var user = await userManager.FindByIdAsync(dto.UserId);
         if (user is null)
-            return BadRequest(new { message = "Неверный запрос" });
+            return BadRequest(new ApiResponse<string>(HttpStatusCode.BadRequest, "Неверный запрос"));
 
         var result = await userManager.ResetPasswordAsync(user, dto.Token, dto.NewPassword);
         if (!result.Succeeded)
-            return BadRequest(result.Errors);
+            return Error(result);
 
         return Ok(new { message = "Пароль изменён" });
     }
@@ -94,11 +103,11 @@ public class AuthController(
     {
         var user = await userManager.FindByEmailAsync(dto.Email);
         if (user is null || !await roleManager.RoleExistsAsync(dto.Role))
-            return BadRequest(new { message = "Пользователь или роль не найдены" });
+            return BadRequest(new ApiResponse<string>(HttpStatusCode.BadRequest, "Пользователь или роль не найдены"));
 
         var result = await userManager.AddToRoleAsync(user, dto.Role);
         if (!result.Succeeded)
-            return BadRequest(result.Errors);
+            return Error(result);
 
         return Ok(new { message = "Роль назначена" });
     }
@@ -109,9 +118,15 @@ public class AuthController(
     {
         var user = await userManager.FindByEmailAsync(email);
         if (user is null)
-            return NotFound(new { message = "Пользователь не найден" });
+            return NotFound(new ApiResponse<string>(HttpStatusCode.NotFound, "Пользователь не найден"));
 
         await userManager.AddClaimAsync(user, new Claim("Department", "Sales"));
         return Ok(new { message = "Пользователь добавлен в Sales" });
+    }
+
+    private IActionResult Error(IdentityResult result)
+    {
+        var message = string.Join("; ", result.Errors.Select(e => e.Description));
+        return BadRequest(new ApiResponse<string>(HttpStatusCode.BadRequest, message));
     }
 }

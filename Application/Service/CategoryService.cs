@@ -1,6 +1,7 @@
 using System.Net;
 using Application.DTOs;
 using Application.Interfaces;
+using Application.Mappers;
 using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
@@ -59,11 +60,7 @@ public class CategoryService(ICategoryRepository categoryRepository, IMemoryCach
             if (res == null)
                 return new ApiResponse<GetCategoryDto>(HttpStatusCode.NotFound, $"Category with id {id} not found.");
 
-            dto = new GetCategoryDto()
-            {
-                Id = res.Id,
-                Name = res.Name
-            };
+            dto = res.ToDto();
 
             cache.Set(key, dto, new MemoryCacheEntryOptions
             {
@@ -82,11 +79,7 @@ public class CategoryService(ICategoryRepository categoryRepository, IMemoryCach
         filter.PageSize = Math.Clamp(filter.PageSize, 1, 100);
 
         var (categories, totalRecords) = await repository.GetCategoriesAsync(filter);
-        var res = categories.Select(v => new GetCategoryDto()
-        {
-            Id = v.Id,
-            Name = v.Name
-        }).ToList();
+        var res = categories.Select(v => v.ToDto()).ToList();
         return new PagedResponse<List<GetCategoryDto>>()
         {
             Data = res,

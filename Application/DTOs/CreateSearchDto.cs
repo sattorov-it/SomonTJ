@@ -8,6 +8,6 @@ public class CreateSearchDto
     [MaxLength(200)]
     public string Query { get; set; } = null!;
 
-    [Range(1, int.MaxValue)]
+    // 0 = текущий пользователь
     public int UserId { get; set; }
 }

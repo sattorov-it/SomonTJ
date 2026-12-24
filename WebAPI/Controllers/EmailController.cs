@@ -17,7 +17,7 @@ public class EmailController(
     private ILogger<EmailController> _logger = logger;
 
     [HttpPost("send")]
-    [Authorize]
+    [Authorize(Roles = "Admin")]
     public async Task<ApiResponse<string>> SendEmail(SendEmailRequest request)
     {
         var failed = new List<string>();

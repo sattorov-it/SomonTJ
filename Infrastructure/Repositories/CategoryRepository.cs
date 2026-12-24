@@ -20,12 +20,14 @@ public class CategoryRepository(ApplicationDbContext appDbContext) : ICategoryRe
     public async Task<bool> UpdateCategoryAsync(Categories category)
     {
         var c = await _context.Categories.FirstOrDefaultAsync(x => x.Id == category.Id);
-        if (c != null)
+        if (c == null)
         {
-            c.Name = category.Name;
+            return false;
         }
-        var res = await _context.SaveChangesAsync();
-        return res > 0;
+
+        c.Name = category.Name;
+        await _context.SaveChangesAsync();
+        return true;
     }
 
     public async Task<bool> DeleteCategoryAsync(int id)
@@ -50,7 +52,7 @@ public class CategoryRepository(ApplicationDbContext appDbContext) : ICategoryRe
 
         if (!string.IsNullOrWhiteSpace(filter.Name))
         {
-            categories = categories.Where(x => x.Name.ToLower().Contains(filter.Name.ToLower()));
+            categories = categories.Where(x => EF.Functions.ILike(x.Name, SqlLike.Contains(filter.Name)));
         }
 
         if (filter.HasAdvertisements.HasValue)

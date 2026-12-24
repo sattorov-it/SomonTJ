@@ -17,6 +17,11 @@ public class FavoriteRepository(ApplicationDbContext appDbContext) : IFavoriteRe
         return res > 0;
     }
 
+    public async Task<Favorites?> GetFavoriteAsync(int id)
+    {
+        return await _context.Favorites.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+    }
+
     public async Task<bool> DeleteFavoriteAsync(int id)
     {
         var favorite = await _context.Favorites.FirstOrDefaultAsync(x => x.Id == id);

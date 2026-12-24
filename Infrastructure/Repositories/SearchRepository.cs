@@ -17,6 +17,11 @@ public class SearchRepository(ApplicationDbContext appDbContext) : ISearchReposi
         return res > 0;
     }
 
+    public async Task<Search?> GetSearchAsync(int id)
+    {
+        return await _context.Search.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
+    }
+
     public async Task<bool> DeleteSearchAsync(int id)
     {
         var search = await _context.Search.FirstOrDefaultAsync(x => x.Id == id);
@@ -39,7 +44,7 @@ public class SearchRepository(ApplicationDbContext appDbContext) : ISearchReposi
 
         if (!string.IsNullOrWhiteSpace(filter.Query))
         {
-            searches = searches.Where(x => x.Query.ToLower().Contains(filter.Query.ToLower()));
+            searches = searches.Where(x => EF.Functions.ILike(x.Query, SqlLike.Contains(filter.Query)));
         }
 
         var totalRecords = await searches.CountAsync();

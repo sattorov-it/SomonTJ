@@ -9,5 +9,6 @@ public interface IUserRepository
     Task<bool> UpdateUserAsync(Users user);
     Task<bool> DeleteUserAsync(int id);
     Task<Users?> GetUserAsync(int id);
+    Task<Users?> GetUserByEmailAsync(string email);
     Task<(List<Users> Items, int TotalRecords)> GetUsersAsync(UserFilter filter);
 }

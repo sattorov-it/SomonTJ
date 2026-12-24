@@ -1,6 +1,7 @@
 using System.Net;
 using Application.DTOs;
 using Application.Interfaces;
+using Application.Mappers;
 using Application.Responses;
 using Domain.Filters;
 using Domain.Interfaces;
@@ -59,11 +60,7 @@ public class CityService(ICityRepository cityRepository, IMemoryCache memoryCach
             if (res == null)
                 return new ApiResponse<GetCityDto>(HttpStatusCode.NotFound, $"City with id {id} not found.");
 
-            dto = new GetCityDto()
-            {
-                Id = res.Id,
-                Name = res.Name
-            };
+            dto = res.ToDto();
 
             cache.Set(key, dto, new MemoryCacheEntryOptions
             {
@@ -82,11 +79,7 @@ public class CityService(ICityRepository cityRepository, IMemoryCache memoryCach
         filter.PageSize = Math.Clamp(filter.PageSize, 1, 100);
 
         var (cities, totalRecords) = await repository.GetCitiesAsync(filter);
-        var res = cities.Select(v => new GetCityDto()
-        {
-            Id = v.Id,
-            Name = v.Name
-        }).ToList();
+        var res = cities.Select(v => v.ToDto()).ToList();
         return new PagedResponse<List<GetCityDto>>()
         {
             Data = res,

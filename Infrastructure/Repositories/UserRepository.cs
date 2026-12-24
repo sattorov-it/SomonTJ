@@ -20,15 +20,17 @@ public class UserRepository(ApplicationDbContext appDbContext) : IUserRepository
     public async Task<bool> UpdateUserAsync(Users user)
     {
         var u = await _context.Users.FirstOrDefaultAsync(x => x.Id == user.Id);
-        if (u != null)
+        if (u == null)
         {
-            u.FullName = user.FullName;
-            u.Email = user.Email;
-            u.Phone = user.Phone;
-            u.CityId = user.CityId;
+            return false;
         }
-        var res = await _context.SaveChangesAsync();
-        return res > 0;
+
+        u.FullName = user.FullName;
+        u.Email = user.Email;
+        u.Phone = user.Phone;
+        u.CityId = user.CityId;
+        await _context.SaveChangesAsync();
+        return true;
     }
 
     public async Task<bool> DeleteUserAsync(int id)
@@ -47,13 +49,18 @@ public class UserRepository(ApplicationDbContext appDbContext) : IUserRepository
         return await _context.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
     }
 
+    public async Task<Users?> GetUserByEmailAsync(string email)
+    {
+        return await _context.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Email.ToLower() == email.ToLower());
+    }
+
     public async Task<(List<Users> Items, int TotalRecords)> GetUsersAsync(UserFilter filter)
     {
         var users = _context.Users.AsNoTracking().AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(filter.FullName))
         {
-            users = users.Where(x => x.FullName.ToLower().Contains(filter.FullName.ToLower()));
+            users = users.Where(x => EF.Functions.ILike(x.FullName, SqlLike.Contains(filter.FullName)));
         }
 
         if (filter.CityId.HasValue)
@@ -63,7 +70,7 @@ public class UserRepository(ApplicationDbContext appDbContext) : IUserRepository
 
         if (!string.IsNullOrWhiteSpace(filter.Email))
         {
-            users = users.Where(x => x.Email.ToLower().Contains(filter.Email.ToLower()));
+            users = users.Where(x => EF.Functions.ILike(x.Email, SqlLike.Contains(filter.Email)));
         }
 
         var totalRecords = await users.CountAsync();
